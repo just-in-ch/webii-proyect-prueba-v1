@@ -27,7 +27,7 @@
       <!-- Panel Izquierdo: Imagen -->
       <section class="auth-image-section">
         <img
-          src="../multimedia/utilitaria4.jpg"
+          src="multimedia/utilitaria4.jpg"
           alt="Ilustración utilitaria estilo puntillismo"
           class="auth-img"
         />
@@ -183,6 +183,7 @@
     </main>
 
     <!-- Script para funcionalidad de ver/ocultar múltiples contraseñas -->
+    <script src="config.js"></script>
     <script>
       // Nota: este script está bien para demo/local. En producción, asegúrate
       // de no exponer contraseñas en logs o atributos data-*. Solo controla
@@ -226,7 +227,7 @@
         try {
           // El rol CONTRIBUYENTE se resuelve contra el backend, nunca se
           // deja elegir libremente en el formulario.
-          const rolesRes = await fetch('/api/roles');
+          const rolesRes = await fetch(window.HSM_API_BASE + '/api/roles');
           if (!rolesRes.ok) throw new Error('No se pudo obtener el rol de contribuyente');
           const roles = await rolesRes.json();
           const rolContribuyente = roles.find((r) => r.nombre_rol === 'CONTRIBUYENTE');
@@ -242,7 +243,7 @@
             id_rol: rolContribuyente.id_rol,
           };
 
-          const res = await fetch('/api/contribuyentes', {
+          const res = await fetch(window.HSM_API_BASE + '/api/contribuyentes', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),

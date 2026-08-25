@@ -371,6 +371,7 @@
     </footer>
 
     <!-- SCRIPT DE LÓGICA FRONTEND A BACKEND REST-API -->
+    <script src="config.js"></script>
     <script>
       function cerrarSesion() {
         localStorage.removeItem('token');
@@ -423,7 +424,7 @@
       }
 
       async function recargarCertificado() {
-        const res = await fetch(`/api/documentos/certificados/${contribuyenteActual.id_contribuyente}`);
+        const res = await fetch(`${window.HSM_API_BASE}/api/documentos/certificados/${contribuyenteActual.id_contribuyente}`);
         const certificados = await res.json();
         if (!res.ok) throw new Error(certificados.error || 'No se pudo consultar el certificado');
         renderCertificado(certificados.find((c) => c.estado === 'VIGENTE') || null);
@@ -432,7 +433,7 @@
       async function cargarHistorial() {
         const tbody = document.getElementById('historialBody');
         try {
-          const res = await fetch(`/api/documentos/historial/${contribuyenteActual.id_contribuyente}`);
+          const res = await fetch(`${window.HSM_API_BASE}/api/documentos/historial/${contribuyenteActual.id_contribuyente}`);
           const historial = await res.json();
           if (!res.ok) throw new Error(historial.error || 'No se pudo consultar el historial');
 
@@ -548,7 +549,7 @@
         btn.disabled = true;
 
         try {
-          const res = await fetch(`/api/documentos/pin/${contribuyenteActual.id_contribuyente}`, {
+          const res = await fetch(`${window.HSM_API_BASE}/api/documentos/pin/${contribuyenteActual.id_contribuyente}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ currentPin, newPin }),
@@ -585,7 +586,7 @@
         btn.disabled = true;
 
         try {
-          const res = await fetch(`/api/documentos/password/${contribuyenteActual.id_contribuyente}`, {
+          const res = await fetch(`${window.HSM_API_BASE}/api/documentos/password/${contribuyenteActual.id_contribuyente}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ currentPassword, newPassword }),
@@ -617,7 +618,7 @@
         const btn = document.getElementById('btnRenovar');
         btn.disabled = true;
         try {
-          const res = await fetch(`/api/documentos/certificados/${certificadoVigente.id_certificado}/renovar`, {
+          const res = await fetch(`${window.HSM_API_BASE}/api/documentos/certificados/${certificadoVigente.id_certificado}/renovar`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ idContribuyente: contribuyenteActual.id_contribuyente, pin, motivo }),
@@ -657,7 +658,7 @@
         const btn = document.getElementById('btnRevocar');
         btn.disabled = true;
         try {
-          const res = await fetch(`/api/documentos/certificados/${certificadoVigente.id_certificado}/revocar`, {
+          const res = await fetch(`${window.HSM_API_BASE}/api/documentos/certificados/${certificadoVigente.id_certificado}/revocar`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ idContribuyente: contribuyenteActual.id_contribuyente, pin, motivo }),

@@ -17,7 +17,7 @@
       <!-- Panel Izquierdo: Imagen -->
       <section class="auth-image-section">
         <img
-          src="../multimedia/utilitaria4.jpg"
+          src="multimedia/utilitaria4.jpg"
           alt="Ilustración utilitaria estilo puntillismo"
           class="auth-img"
         />
@@ -92,6 +92,7 @@
     </main>
 
     <!-- Script para funcionalidad de ver/ocultar contraseña -->
+    <script src="config.js"></script>
     <script>
       const togglePasswordBtn = document.getElementById("togglePassword");
       const passwordInput = document.getElementById("password");
@@ -114,7 +115,7 @@
         const password = document.getElementById('password').value;
 
         try {
-          const res = await fetch('/api/auth/login', {
+          const res = await fetch(window.HSM_API_BASE + '/api/auth/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ correo, password }),

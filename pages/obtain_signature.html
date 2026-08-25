@@ -52,7 +52,7 @@
           <!-- IMAGEN -->
           <section class="auth-image-section">
             <img
-              src="../multimedia/utilitaria4.jpg"
+              src="multimedia/utilitaria4.jpg"
               alt="Firma Digital HSM Sign CR"
               class="auth-img"
             />
@@ -107,7 +107,7 @@
           <!-- IMAGEN -->
           <section class="auth-image-section">
             <img
-              src="../multimedia/utilitaria4.jpg"
+              src="multimedia/utilitaria4.jpg"
               alt="Cuenta de usuario"
               class="auth-img"
             />
@@ -177,7 +177,7 @@
           <!-- IMAGEN -->
           <section class="auth-image-section">
             <img
-              src="../multimedia/utilitaria4.jpg"
+              src="multimedia/utilitaria4.jpg"
               alt="Identificación del contribuyente"
               class="auth-img"
             />
@@ -297,7 +297,7 @@
           <!-- IMAGEN -->
           <section class="auth-image-section">
             <img
-              src="../multimedia/utilitaria4.jpg"
+              src="multimedia/utilitaria4.jpg"
               alt="Seguridad de firma digital"
               class="auth-img"
             />
@@ -406,7 +406,7 @@
           <!-- IMAGEN -->
           <section class="auth-image-section">
             <img
-              src="../multimedia/utilitaria4.jpg"
+              src="multimedia/utilitaria4.jpg"
               alt="Procesamiento de certificado digital"
               class="auth-img"
             />
@@ -458,7 +458,7 @@
           <!-- IMAGEN -->
           <section class="auth-image-section">
             <img
-              src="../multimedia/utilitaria4.jpg"
+              src="multimedia/utilitaria4.jpg"
               alt="Firma Digital activada"
               class="auth-img"
             />
@@ -514,6 +514,7 @@
     </footer>
 
     <!-- JAVASCRIPT ===================================================== -->
+    <script src="config.js"></script>
     <script>
       /*  CAMBIO DE VISTAS ===================================================== */
       function cambiarVista(idVistaDestino) {
@@ -573,13 +574,13 @@
         cambiarVista('vista-paso4');
 
         try {
-          const rolesRes = await fetch('/api/roles');
+          const rolesRes = await fetch(window.HSM_API_BASE + '/api/roles');
           if (!rolesRes.ok) throw new Error('No se pudo obtener el rol de contribuyente');
           const roles = await rolesRes.json();
           const rolContribuyente = roles.find((r) => r.nombre_rol === 'CONTRIBUYENTE');
           if (!rolContribuyente) throw new Error('No existe el rol CONTRIBUYENTE en el sistema');
 
-          const contribuyenteRes = await fetch('/api/contribuyentes', {
+          const contribuyenteRes = await fetch(window.HSM_API_BASE + '/api/contribuyentes', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -596,7 +597,7 @@
           const contribuyente = await contribuyenteRes.json();
           if (!contribuyenteRes.ok) throw new Error(contribuyente.error || 'No se pudo crear la cuenta');
 
-          const solicitudRes = await fetch('/api/certificados/solicitudes', {
+          const solicitudRes = await fetch(window.HSM_API_BASE + '/api/certificados/solicitudes', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id_contribuyente: contribuyente.id_contribuyente }),

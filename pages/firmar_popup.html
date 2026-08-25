@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Autorizar Firma - HSM Sign CR</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        min-height: 100vh;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .popup-brand {
+        text-align: center;
+        font-weight: bold;
+        margin-bottom: 18px;
+        font-size: 0.95rem;
+        letter-spacing: 0.02em;
+      }
+      .popup-card {
+        border-radius: 10px;
+        padding: 22px;
+      }
+      .popup-lock {
+        text-align: center;
+        font-size: 1.6rem;
+        margin-bottom: 8px;
+      }
+      #popupIdentificacion {
+        text-align: center;
+        color: var(--color-text-light, #888);
+        font-size: 0.9rem;
+        margin-bottom: 18px;
+      }
+      #popupError {
+        display: none;
+        color: #dc3545;
+        font-size: 0.88rem;
+        margin: 10px 0;
+        text-align: center;
+      }
+      #popupEstado {
+        text-align: center;
+        color: var(--color-text-light, #888);
+        font-size: 0.9rem;
+      }
+      .popup-botones {
+        display: flex;
+        gap: 10px;
+        margin-top: 16px;
+      }
+      .popup-botones button {
+        flex: 1;
+      }
+    </style>
+  </head>
+  <body class="auth-body">
+    <div class="popup-brand">🔒 HSM Sign CR</div>
+
+    <div id="popupCargando">
+      <p id="popupEstado">Esperando el documento a firmar…</p>
+    </div>
+
+    <form id="popupForm" class="popup-card" style="display: none">
+      <div class="popup-lock">🔏</div>
+      <p id="popupIdentificacion"></p>
+
+      <div class="input-group" style="margin-bottom: 16px">
+        <label class="form-label">PIN de Firma</label>
+        <input
+          type="password"
+          id="popupPin"
+          class="form-input"
+          placeholder="••••••••"
+          autocomplete="off"
+          required
+        />
+      </div>
+
+      <p id="popupError"></p>
+
+      <div class="popup-botones">
+        <button type="button" class="btn-secondary" id="popupBtnCancelar">Cancelar</button>
+        <button type="submit" class="btn-primary" id="popupBtnFirmar">Firmar</button>
+      </div>
+    </form>
+
+    <script src="config.js"></script>
+    <script>
+      const CANAL_LISTO = 'hsmsigncr:listo';
+      const CANAL_FIRMA = 'hsmsigncr:firmar';
+
+      const params = new URLSearchParams(window.location.search);
+      const origenOpener = params.get('origin');
+
+      let datosDocumento = null; // { identificacion, xmlFactura }
+
+      function enviarResultado(result) {
+        if (window.opener && origenOpener) {
+          window.opener.postMessage({ channel: CANAL_FIRMA, result }, origenOpener);
+        }
+      }
+
+      function mostrarError(mensaje) {
+        const el = document.getElementById('popupError');
+        el.textContent = mensaje;
+        el.style.display = 'block';
+      }
+
+      window.addEventListener('message', (evento) => {
+        if (!origenOpener || evento.origin !== origenOpener) return;
+        const mensaje = evento.data || {};
+        if (mensaje.channel !== CANAL_FIRMA) return;
+        if (!mensaje.identificacion || !mensaje.xmlFactura) return;
+
+        datosDocumento = {
+          identificacion: mensaje.identificacion,
+          xmlFactura: mensaje.xmlFactura,
+        };
+
+        document.getElementById('popupIdentificacion').textContent =
+          `Vas a firmar como: ${datosDocumento.identificacion}`;
+        document.getElementById('popupCargando').style.display = 'none';
+        document.getElementById('popupForm').style.display = 'block';
+        document.getElementById('popupPin').focus();
+      });
+
+      document.getElementById('popupForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!datosDocumento) return;
+
+        const pin = document.getElementById('popupPin').value;
+        const boton = document.getElementById('popupBtnFirmar');
+        const textoOriginal = boton.textContent;
+
+        document.getElementById('popupError').style.display = 'none';
+        boton.disabled = true;
+        boton.textContent = 'Firmando…';
+
+        try {
+          const res = await fetch(`${window.HSM_API_BASE}/api/documentos/firmar`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              identificacion: datosDocumento.identificacion,
+              pin,
+              xmlFactura: datosDocumento.xmlFactura,
+            }),
+          });
+          const data = await res.json();
+
+          if (!res.ok) {
+            mostrarError(data.error || 'No se pudo firmar el documento.');
+            document.getElementById('popupPin').value = '';
+            document.getElementById('popupPin').focus();
+            return;
+          }
+
+          enviarResultado({
+            status: 'completed',
+            xmlFirmado: data.xmlFirmado,
+            hashDocumento: data.hashDocumento,
+            serialCertificado: data.serialCertificado,
+          });
+          window.close();
+        } catch (err) {
+          mostrarError('No se pudo contactar al servicio de firma. Intenta de nuevo.');
+        } finally {
+          boton.disabled = false;
+          boton.textContent = textoOriginal;
+        }
+      });
+
+      document.getElementById('popupBtnCancelar').addEventListener('click', () => {
+        enviarResultado({ status: 'cancelled' });
+        window.close();
+      });
+
+      // Avisa al que abrió el popup que ya está listo para recibir el
+      // documento (se lo manda por postMessage, no cabe en la URL).
+      if (window.opener && origenOpener) {
+        window.opener.postMessage({ channel: CANAL_LISTO }, origenOpener);
+      } else {
+        document.getElementById('popupEstado').textContent =
+          'Esta página debe abrirse desde el sitio que solicita la firma, no directamente.';
+      }
+    </script>
+  </body>
+</html>

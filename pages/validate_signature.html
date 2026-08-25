@@ -239,6 +239,7 @@
     </footer>
 
     <!-- Script rápido para la demostración de UX -->
+    <script src="config.js"></script>
     <script>
       // Mostrar nombre de archivo seleccionado en la UI
       function mostrarNombreArchivo(input) {
@@ -266,7 +267,7 @@
 
           const xmlFirmado = await archivo.text();
 
-          const res = await fetch('/api/documentos/validar', {
+          const res = await fetch(window.HSM_API_BASE + '/api/documentos/validar', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ xmlFirmado }),
