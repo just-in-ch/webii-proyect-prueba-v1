@@ -1,0 +1,47 @@
+# Blueprint de Render: define el servicio web (Express, sirve frontend +
+# API) y la base de datos PostgreSQL juntos. En Render → New → Blueprint,
+# apunta a este repo y lo levanta todo de una vez.
+#
+# HSM_MASTER_KEY y JWT_SECRET quedan con `sync: false` a propósito: Render
+# te va a pedir escribirlos a mano la primera vez (Dashboard → tu servicio
+# → Environment). Genera cada uno con:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+
+services:
+  - type: web
+    name: hsm-sign-cr
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: hsm-sign-cr-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: hsm-sign-cr-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: hsm-sign-cr-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: hsm-sign-cr-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: hsm-sign-cr-db
+          property: password
+      - key: DB_SSL
+        value: "true"
+      - key: HSM_MASTER_KEY
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+
+databases:
+  - name: hsm-sign-cr-db
+    plan: free
