@@ -20,6 +20,11 @@ const historialDeFirmas = async (req, res) => {
   res.json(historial);
 };
 
+const certificadosPorIdentificacion = async (req, res) => {
+  const certificados = await service.listarCertificadosPorIdentificacion(req.params.identificacion);
+  res.json(certificados);
+};
+
 const cambiarPin = async (req, res) => {
   const resultado = await service.cambiarPin({
     idContribuyente: req.params.idContribuyente,
@@ -63,6 +68,7 @@ module.exports = {
   validar,
   certificadosDeContribuyente,
   historialDeFirmas,
+  certificadosPorIdentificacion,
   cambiarPin,
   cambiarPassword,
   renovarCertificado,

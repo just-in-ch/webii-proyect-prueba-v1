@@ -101,6 +101,17 @@ const listarCertificadosDeContribuyente = (idContribuyente) => {
   return certificateService.listarCertificadosDeContribuyente(idContribuyente);
 };
 
+const listarCertificadosPorIdentificacion = async (identificacion) => {
+  const { rows } = await contribuyentesQueries.obtenerPorIdentificacion(identificacion);
+  const contribuyente = rows[0];
+  if (!contribuyente) {
+    const error = new Error('No existe un contribuyente con esa identificación');
+    error.status = 404;
+    throw error;
+  }
+  return certificateService.listarCertificadosDeContribuyente(contribuyente.id_contribuyente);
+};
+
 const obtenerHistorialDeFirmas = (idContribuyente) => {
   return crypto.queries.obtenerTransaccionesFirmaPorContribuyente(idContribuyente);
 };
@@ -197,6 +208,7 @@ module.exports = {
   validarDocumento,
   listarCertificadosDeContribuyente,
   obtenerHistorialDeFirmas,
+  listarCertificadosPorIdentificacion,
   cambiarPin,
   cambiarPassword,
   renovarCertificado,

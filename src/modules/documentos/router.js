@@ -39,6 +39,20 @@ router.post('/firmar', wrap(controller.firmar));
 router.post('/validar', wrap(controller.validar));
 
 /**
+ * GET /api/documentos/certificados/por-identificacion/:identificacion
+ * Lista los certificados digitales de un contribuyente buscando por su
+ * cédula/DIMEX en vez de su id_contribuyente interno — pensada para que
+ * otros equipos (ej. Tributación Directa) que solo conocen la
+ * identificación del usuario puedan consultar su estado sin tener que
+ * conocer IDs internos de este sistema. Debe ir antes de la ruta
+ * genérica de abajo para que Express no la confunda con un
+ * :idContribuyente.
+ * Respuesta: 200, arreglo de certificados. Error: 404 si no existe un
+ * contribuyente con esa identificación.
+ */
+router.get('/certificados/por-identificacion/:identificacion', wrap(controller.certificadosPorIdentificacion));
+
+/**
  * GET /api/documentos/certificados/:idContribuyente
  * Lista los certificados digitales de un contribuyente (delega en
  * /api/certificados internamente). Usada por Mi Cuenta para mostrar el
