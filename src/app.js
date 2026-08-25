@@ -1,20 +1,27 @@
 require('dotenv').config();
 const express = require('express');
+const cors = require('cors');
 const path = require('path');
 const app = express();
 
 const ROOT_DIR = path.join(__dirname, '..');
 
+// Esta API está pensada para que otros equipos la consuman desde sus
+// propios sitios (el popup de firma en hsmsigncr.netlify.app, u otro
+// dominio que llame a /api/documentos/validar directo desde el
+// navegador) — no hay forma de conocer de antemano cada dominio, así
+// que se permite cualquier origen. CORS solo protege llamadas hechas
+// desde un navegador; una llamada servidor-a-servidor nunca estuvo
+// restringida por esto.
+app.use(cors());
+
 // Límite por defecto de Express (100kb) es insuficiente para el XML de una
 // factura electrónica firmada; se sube a un tamaño razonable para documentos.
 app.use(express.json({ limit: '10mb' }));
 
-// Archivos estáticos del frontend (pages/, multimedia/, styles.css)
+// Archivos estáticos del frontend — pages/ ya es autocontenido (incluye
+// multimedia/ y styles.css), así que una sola línea sirve todo.
 app.use(express.static(path.join(ROOT_DIR, 'pages')));
-app.use('/multimedia', express.static(path.join(ROOT_DIR, 'multimedia')));
-app.get('/styles.css', (req, res) => {
-  res.sendFile(path.join(ROOT_DIR, 'styles.css'));
-});
 
 // Rutas del módulo de contribuyentes
 const contribuyentesRouter = require('./modules/contribuyentes/router');
@@ -41,7 +48,14 @@ app.use((err, req, res, next) => {
   res.status(err.status || 500).json({ error: err.message || 'Error interno del servidor' });
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Servidor corriendo en http://localhost:${PORT}`);
-});
+// Solo escucha un puerto cuando se corre directo (node src/app.js / npm
+// start) — en EC2 o local. En Netlify Functions, el archivo se importa
+// como módulo (ver netlify/functions/api.js) y nunca debe abrir un puerto.
+if (require.main === module) {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => {
+    console.log(`Servidor corriendo en http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
