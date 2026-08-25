@@ -6,7 +6,7 @@
     <title>Guía de Integración API - HSM Sign CR</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
-  
+
   <body class="home-body">
     <div class="hero-image-fade"></div>
     <!--
@@ -33,18 +33,18 @@
 
     <!--
       CONTENIDO PRINCIPAL =====================================================
-      Nota: Esta página es una guía de integración. Contiene ejemplos de
-      payloads y snippets JavaScript para ilustrar cómo integrar tu
-      sistema con la API de HSM Sign CR. Los snippets son ejemplo
-      didáctico — reemplaza las URLs y maneja credenciales en servidor.
+      Nota: Esta página es una guía de integración. Los endpoints, campos
+      y respuestas de abajo son los reales del backend (src/modules/documentos)
+      — no son un ejemplo ilustrativo. La referencia completa, con más
+      operaciones y el SDK de integración, está en integracion.md.
     -->
     <main class="main-content-home contact-main">
       <div class="view-section active">
         <div class="hero-text">
           <h1>Guía de Conexión API REST</h1>
           <p>
-            Paso a paso para reenviar y validar firmas digitales desde el
-            sistema de tu empresa hacia HSM Sign CR.
+            Paso a paso para firmar y validar facturas electrónicas desde el
+            sistema de tu empresa contra HSM Sign CR.
           </p>
         </div>
 
@@ -64,12 +64,22 @@
             <p class="auth-desc mt-12">
               Cuando un cliente o usuario ingresa su
               <strong>Identificación</strong> y <strong>PIN de Firma</strong> en
-              el sistema de tu empresa, tu servidor debe reenviar esos datos a
-              nuestra API. Nosotros verificamos si el usuario existe en nuestro
-              HSM, validamos su clave criptográfica y le devolvemos a tu sistema
-              la respuesta inmediata (Confirmado / Usuario no existe / PIN
-              incorrecto).
+              el sistema de tu empresa, tu servidor reenvía esos datos junto
+              con el XML de la factura a nuestra API. Nosotros verificamos si
+              el usuario existe y tiene un certificado digital vigente,
+              validamos su PIN, firmamos el documento con XMLDSig
+              (RSA-2048/SHA-256), y devolvemos el XML ya firmado.
             </p>
+            <div class="info-box-blue mt-15">
+              <p class="info-box-blue-text">
+                <strong>¿El PIN es sensible?</strong> Si prefieres que el PIN
+                de tu usuario nunca pase por tu propio servidor, usa el SDK
+                <code>hsmSignCheckout.js</code> (abre un popup de HSM Sign CR
+                donde el usuario lo escribe directamente) en vez del método
+                directo de esta guía. Ver <code>integracion.md</code> en el
+                repositorio para el detalle de esa opción.
+              </p>
+            </div>
           </div>
 
           <!-- ================= PASO 0 ================= -->
@@ -81,12 +91,16 @@
               encabezado <code>Content-Type: application/json</code>.
             </p>
             <div class="info-box-light mt-15">
-              <p class="info-box-title">Endpoint de Validación y Firma</p>
+              <p class="info-box-title">Endpoints de Firma y Validación</p>
               <p class="info-box-text">
-                <strong>URL:</strong>
-                <code>https://api.hsmsign.cr/v1/validar-firma</code><br />
-                <strong>Método:</strong> <code>POST</code><br />
-                <strong>Formato de datos:</strong> JSON
+                <strong>Firmar:</strong>
+                <code>POST {BASE_URL}/api/documentos/firmar</code><br />
+                <strong>Validar:</strong>
+                <code>POST {BASE_URL}/api/documentos/validar</code><br />
+                <strong>Formato de datos:</strong> JSON<br /><br />
+                Sustituye <code>{BASE_URL}</code> por el dominio real donde
+                esté desplegado este servicio (pídeselo al equipo de HSM
+                Sign CR si no lo tienes a mano).
               </p>
             </div>
           </div>
@@ -95,8 +109,9 @@
           <div class="auth-header" style="margin-top: 40px">
             <h3>Paso 1: El JSON que debes enviar (Body Request)</h3>
             <p class="auth-desc mt-12">
-              Este es el archivo JSON exacto que tu sistema debe construir y
-              enviar al endpoint cuando el usuario solicita firmar o validar:
+              Este es el JSON exacto que tu sistema debe construir y enviar a
+              <code>/api/documentos/firmar</code> cuando el usuario solicita
+              firmar un documento:
             </p>
 
             <div
@@ -118,21 +133,20 @@
                 "
               >
 {
-  <span style="color: #9cdcfe;">"cedulaUsuario"</span>: <span style="color: #ce9178;">"118230456"</span>,
-  <span style="color: #9cdcfe;">"pinFirma"</span>: <span style="color: #ce9178;">"ClaveSegura123!"</span>,
-  <span style="color: #9cdcfe;">"idDocumento"</span>: <span style="color: #ce9178;">"FAC-2026-0089"</span>
+  <span style="color: #9cdcfe;">"identificacion"</span>: <span style="color: #ce9178;">"118230456"</span>,
+  <span style="color: #9cdcfe;">"pin"</span>: <span style="color: #ce9178;">"ClaveSegura123!"</span>,
+  <span style="color: #9cdcfe;">"xmlFactura"</span>: <span style="color: #ce9178;">"&lt;FacturaElectronica&gt;...&lt;/FacturaElectronica&gt;"</span>
 }
 </pre>
             </div>
 
             <div class="info-box-light mt-15">
               <p class="info-box-text">
-                • <strong>cedulaUsuario:</strong> Identificación del cliente que
-                firmará el documento.<br />
-                • <strong>pinFirma:</strong> La contraseña/PIN que el usuario
-                digitó en tu formulario.<br />
-                • <strong>idDocumento:</strong> El identificador único del
-                documento o transacción en tu sistema.
+                • <strong>identificacion:</strong> Cédula/DIMEX del contribuyente que
+                firmará el documento — debe estar ya registrado y activo en HSM Sign CR.<br />
+                • <strong>pin:</strong> El PIN de firma que el usuario
+                digitó en tu formulario (no su contraseña de acceso).<br />
+                • <strong>xmlFactura:</strong> El XML completo de la factura, como texto, sin firmar.
               </p>
             </div>
           </div>
@@ -147,11 +161,12 @@
             </p>
             <!--
               Nota:
-              - El siguiente bloque <pre> contiene un ejemplo de `fetch`.
+              - El siguiente bloque <pre> refleja exactamente lo que hace
+                pages/sign_document.html contra el backend real.
               - No lo incluyas tal cual en producción en el frontend si
                 maneja PIN u otras credenciales; en su lugar, implementa
-                este llamado en tu backend y usa un canal seguro entre
-                servidores.
+                este llamado en tu backend, o usa el SDK con popup
+                (hsmSignCheckout.js) para que el PIN nunca pase por tu sitio.
             -->
             <div
               style="
@@ -171,15 +186,11 @@
                   overflow-x: auto;
                 "
               >
-<span style="color: #6a9955;">// Función para reenviar la firma a la API de HSM Sign CR</span>
-<span style="color: #569cd6;">async function</span> <span style="color: #dcdcaa;">enviarFirmaAHsm</span>(cedula, pin, idDoc) {
-  <span style="color: #569cd6;">const</span> url = <span style="color: #ce9178;">'https://api.hsmsign.cr/v1/validar-firma'</span>;
-  
-  <span style="color: #569cd6;">const</span> datos = {
-    cedulaUsuario: cedula,
-    pinFirma: pin,
-    idDocumento: idDoc
-  };
+<span style="color: #6a9955;">// Función para enviar el documento a firmar a la API de HSM Sign CR</span>
+<span style="color: #569cd6;">async function</span> <span style="color: #dcdcaa;">firmarConHsm</span>(baseUrl, identificacion, pin, xmlFactura) {
+  <span style="color: #569cd6;">const</span> url = <span style="color: #ce9178;">`${baseUrl}/api/documentos/firmar`</span>;
+
+  <span style="color: #569cd6;">const</span> datos = { identificacion, pin, xmlFactura };
 
   <span style="color: #569cd6;">try</span> {
     <span style="color: #569cd6;">const</span> respuesta = <span style="color: #569cd6;">await</span> fetch(url, {
@@ -191,7 +202,7 @@
     });
 
     <span style="color: #569cd6;">const</span> resultado = <span style="color: #569cd6;">await</span> respuesta.json();
-    <span style="color: #dcdcaa;">procesarRespuesta</span>(resultado);
+    <span style="color: #dcdcaa;">procesarRespuesta</span>(respuesta.ok, resultado);
 
   } <span style="color: #569cd6;">catch</span> (error) {
     console.error(<span style="color: #ce9178;">'Error de conexión con el API:'</span>, error);
@@ -205,13 +216,14 @@
           <div class="auth-header" style="margin-top: 40px">
             <h3>Paso 3: Respuestas que recibirá tu sistema</h3>
             <p class="auth-desc mt-12">
-              Dependiendo de si el usuario existe o no en nuestro sistema HSM,
-              el API te devolverá uno de los siguientes JSON:
+              Dependiendo de si el usuario existe, tiene certificado vigente,
+              y si el PIN es correcto, el API te devolverá uno de los
+              siguientes JSON:
             </p>
 
             <!-- Caso 1: Exitoso -->
             <p class="auth-sub-header mt-15" style="color: #4caf50">
-              ✔ CASO 1: El usuario existe y el PIN es correcto (HTTP 200 OK)
+              ✔ CASO 1: Firma exitosa (HTTP 200 OK)
             </p>
             <div
               style="
@@ -232,14 +244,17 @@
                 "
               >
 {
-  <span style="color: #9cdcfe;">"exito"</span>: <span style="color: #569cd6;">true</span>,
-  <span style="color: #9cdcfe;">"estado"</span>: <span style="color: #ce9178;">"USUARIO_VALIDADO"</span>,
-  <span style="color: #9cdcfe;">"mensaje"</span>: <span style="color: #ce9178;">"Firma procesada con éxito"</span>,
-  <span style="color: #9cdcfe;">"firmaDigital"</span>: <span style="color: #ce9178;">"a8f9c2d1e0b3...[Hash Criptográfico]"</span>,
-  <span style="color: #9cdcfe;">"fechaRegistro"</span>: <span style="color: #ce9178;">"2026-08-19T14:30:00Z"</span>
+  <span style="color: #9cdcfe;">"success"</span>: <span style="color: #569cd6;">true</span>,
+  <span style="color: #9cdcfe;">"xmlFirmado"</span>: <span style="color: #ce9178;">"&lt;FacturaElectronica&gt;...&lt;Signature&gt;...&lt;/Signature&gt;&lt;/FacturaElectronica&gt;"</span>,
+  <span style="color: #9cdcfe;">"hashDocumento"</span>: <span style="color: #ce9178;">"a8f9c2d1e0b3...[SHA-256]"</span>,
+  <span style="color: #9cdcfe;">"serialCertificado"</span>: <span style="color: #ce9178;">"CERT-20260821-XXXXXXXX"</span>
 }
 </pre>
             </div>
+            <p class="auth-desc mt-10" style="font-size: 0.85rem">
+              Guarda <code>xmlFirmado</code> completo — es el documento
+              oficial firmado, no solo el hash.
+            </p>
 
             <!-- Caso 2: Usuario no existe -->
             <p class="auth-sub-header mt-22" style="color: #f44336">
@@ -264,17 +279,14 @@
                 "
               >
 {
-  <span style="color: #9cdcfe;">"exito"</span>: <span style="color: #569cd6;">false</span>,
-  <span style="color: #9cdcfe;">"codigoError"</span>: <span style="color: #ce9178;">"USUARIO_NO_ENCONTRADO"</span>,
-  <span style="color: #9cdcfe;">"mensaje"</span>: <span style="color: #ce9178;">"La cédula ingresada no posee un certificado digital en HSM Sign CR"</span>
+  <span style="color: #9cdcfe;">"error"</span>: <span style="color: #ce9178;">"No existe un contribuyente con esa identificación"</span>
 }
 </pre>
             </div>
 
             <!-- Caso 3: PIN Incorrecto -->
             <p class="auth-sub-header mt-22" style="color: #ff9800">
-              ⚠ CASO 3: PIN incorrecto o cuenta bloqueada (HTTP 401
-              Unauthorized)
+              ⚠ CASO 3: PIN incorrecto (HTTP 401 Unauthorized)
             </p>
             <div
               style="
@@ -295,10 +307,40 @@
                 "
               >
 {
-  <span style="color: #9cdcfe;">"exito"</span>: <span style="color: #569cd6;">false</span>,
-  <span style="color: #9cdcfe;">"codigoError"</span>: <span style="color: #ce9178;">"PIN_INCORRECTO"</span>,
-  <span style="color: #9cdcfe;">"intentosRestantes"</span>: <span style="color: #b5cea8;">2</span>,
-  <span style="color: #9cdcfe;">"mensaje"</span>: <span style="color: #ce9178;">"El PIN de firma digitado no coincide"</span>
+  <span style="color: #9cdcfe;">"error"</span>: <span style="color: #ce9178;">"PIN incorrecto"</span>
+}
+</pre>
+            </div>
+            <p class="auth-desc mt-10" style="font-size: 0.85rem">
+              No reintentes automáticamente — deja que el usuario vuelva a
+              escribir el PIN. El bloqueo tras varios intentos fallidos se
+              maneja del lado del contribuyente, no en cada llamada.
+            </p>
+
+            <!-- Caso 4: Sin certificado vigente -->
+            <p class="auth-sub-header mt-22" style="color: #ff9800">
+              ⚠ CASO 4: Sin certificado vigente o faltan campos (HTTP 400 Bad Request)
+            </p>
+            <div
+              style="
+                background: #1e1e1e;
+                border: 1px solid #ff9800;
+                padding: 15px;
+                border-radius: var(--radius-small);
+                margin-top: 10px;
+              "
+            >
+              <pre
+                style="
+                  color: #d4d4d4;
+                  font-size: 0.85rem;
+                  font-family: monospace;
+                  margin: 0;
+                  overflow-x: auto;
+                "
+              >
+{
+  <span style="color: #9cdcfe;">"error"</span>: <span style="color: #ce9178;">"El contribuyente no tiene un certificado digital vigente"</span>
 }
 </pre>
             </div>
@@ -306,28 +348,55 @@
 
           <!-- ================= PASO 4 ================= -->
           <div class="auth-header" style="margin-top: 40px">
-            <h3>Paso 4: Mostrar el resultado en la pantalla de tu proyecto</h3>
+            <h3>Paso 4: Validar la firma de un documento recibido</h3>
             <p class="auth-desc mt-12">
-              Una vez que tu código recibe la respuesta del API, debes actuar
-              según el valor del campo <code>exito</code>:
+              Si tu sistema recibe documentos firmados (por ejemplo, eres el
+              módulo que controla facturas entrantes), valida su firma antes
+              de aceptarlas:
             </p>
-
+            <div
+              style="
+                background: #1e1e1e;
+                border: 1px solid var(--color-border-input);
+                padding: 20px;
+                border-radius: var(--radius-small);
+                margin-top: 15px;
+              "
+            >
+              <pre
+                style="
+                  color: #d4d4d4;
+                  font-size: 0.85rem;
+                  font-family: monospace;
+                  margin: 0;
+                  overflow-x: auto;
+                "
+              >
+<span style="color: #569cd6;">const</span> respuesta = <span style="color: #569cd6;">await</span> fetch(<span style="color: #ce9178;">`${baseUrl}/api/documentos/validar`</span>, {
+  method: <span style="color: #ce9178;">'POST'</span>,
+  headers: { <span style="color: #ce9178;">'Content-Type'</span>: <span style="color: #ce9178;">'application/json'</span> },
+  body: JSON.stringify({ xmlFirmado })
+});
+<span style="color: #569cd6;">const</span> resultado = <span style="color: #569cd6;">await</span> respuesta.json();
+<span style="color: #6a9955;">// resultado.esValida, resultado.signerId, resultado.signerName,</span>
+<span style="color: #6a9955;">// resultado.certificateStatus, resultado.signatureDate</span>
+</pre>
+            </div>
             <div class="info-box-light mt-15">
               <p class="info-box-title">
                 Flujo sugerido para la interfaz de tu empresa
               </p>
               <p class="info-box-text">
-                • <strong>Si exito === true:</strong> Muestra un mensaje verde
-                "Documento firmado exitosamente", guarda el Hash recibido y
-                permite completar la transacción.<br />
-                •
-                <strong>Si codigoError === "USUARIO_NO_ENCONTRADO":</strong>
-                Muestra una alerta indicando al cliente que debe registrarse
-                previamente en la plataforma de HSM Sign CR antes de poder
-                firmar.<br />
-                • <strong>Si codigoError === "PIN_INCORRECTO":</strong> Informa
-                al usuario cuántos intentos le quedan antes de que el sistema
-                bloquee temporalmente sus firmas (3 intentos máximo).
+                • <strong>Si res.ok es true al firmar:</strong> Muestra un
+                mensaje verde "Documento firmado exitosamente" y guarda
+                <code>xmlFirmado</code>.<br />
+                • <strong>Si el error es "No existe un contribuyente...":</strong>
+                Indica al cliente que debe registrarse previamente en HSM Sign CR.<br />
+                • <strong>Si el error es "PIN incorrecto":</strong> Deja que
+                el usuario reingrese el PIN, sin reintentar tú automáticamente.<br />
+                • <strong>Al validar:</strong> Revisa <code>esValida</code> —
+                si es <code>false</code>, revisa <code>motivo</code> para saber
+                si el documento fue alterado o el certificado ya no es válido.
               </p>
             </div>
 
@@ -351,57 +420,52 @@
       </p>
     </footer>
 
-    <!-- Script de ejemplo: implementación sugerida para enviar la petición al API -->
+    <!-- Script de ejemplo: implementación real para enviar la petición al API -->
     <script>
       /*
-        ESQUEMA: enviarFirmaAHsm (sugerido)
-        - Este esqueleto muestra cómo reenviar la petición desde tu
-          servidor/front cuando sea apropiado.
-        - RECOMENDACIÓN DE SEGURIDAD: manejar PINs y credenciales en el
-          servidor; no los expongas en el frontend.
+        firmarConHsm / validarConHsm
+        - Reflejan exactamente lo que hace pages/sign_document.html y
+          pages/validate_signature.html contra el backend real.
+        - RECOMENDACIÓN DE SEGURIDAD: si puedes evitar que el PIN pase por
+          tu propio servidor, usa el SDK hsmSignCheckout.js en su lugar
+          (ver integracion.md).
       */
-      async function enviarFirmaAHsm(cedula, pin, idDoc) {
-        const url = 'https://api.hsmsign.cr/v1/validar-firma';
-
-        const datos = {
-          cedulaUsuario: cedula,
-          pinFirma: pin,
-          idDocumento: idDoc
-        };
+      async function firmarConHsm(baseUrl, identificacion, pin, xmlFactura) {
+        const url = `${baseUrl}/api/documentos/firmar`;
+        const datos = { identificacion, pin, xmlFactura };
 
         try {
           const respuesta = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(datos)
+            body: JSON.stringify(datos),
           });
 
-          // Manejo básico de respuesta (ajustar según API real)
-          if (!respuesta.ok) {
-            const text = await respuesta.text();
-            throw new Error(text || 'Error en la llamada al API');
-          }
-
           const resultado = await respuesta.json();
-          procesarRespuesta(resultado);
+          procesarRespuesta(respuesta.ok, resultado);
+          return resultado;
         } catch (err) {
           console.error('Error de conexión con el API:', err);
-          // Propagar o mostrar error según la UX de tu app
         }
       }
 
-      // Esqueleto de función para procesar la respuesta devuelta por HSM Sign CR
-      function procesarRespuesta(resultado) {
-        // Ejemplo de manejo según los JSON de la guía:
-        if (resultado.exito) {
-          // Mostrar éxito en la UI de tu sistema
-          console.log('Firma procesada con éxito:', resultado.firmaDigital);
-        } else if (resultado.codigoError === 'USUARIO_NO_ENCONTRADO') {
-          // Informar al cliente que debe registrarse
-          console.warn('Usuario no encontrado:', resultado.mensaje);
-        } else if (resultado.codigoError === 'PIN_INCORRECTO') {
-          // Manejar intentos restantes, bloqueo, etc.
-          console.warn('PIN incorrecto, intentos:', resultado.intentosRestantes);
+      async function validarConHsm(baseUrl, xmlFirmado) {
+        const respuesta = await fetch(`${baseUrl}/api/documentos/validar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ xmlFirmado }),
+        });
+        return respuesta.json();
+      }
+
+      // Ejemplo de manejo según las respuestas reales de /api/documentos/firmar
+      function procesarRespuesta(ok, resultado) {
+        if (ok && resultado.success) {
+          console.log('Firma procesada con éxito:', resultado.xmlFirmado);
+        } else if (resultado.error === 'No existe un contribuyente con esa identificación') {
+          console.warn('Usuario no encontrado:', resultado.error);
+        } else if (resultado.error === 'PIN incorrecto') {
+          console.warn('PIN incorrecto');
         } else {
           console.error('Respuesta no esperada:', resultado);
         }
