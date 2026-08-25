@@ -9,8 +9,7 @@
 // API desde el mismo origen, igual que en local), así que el popup y el
 // backend real viven en el mismo dominio — a diferencia de cuando la app
 // estaba dividida entre Netlify (frontend) y AWS (backend).
-// TODO: reemplaza esto por la URL pública real una vez desplegado en Render.
-const HSM_URL = 'https://hsmsigncr.onrender.com';
+const HSM_URL = 'https://hsm-sign-cr.onrender.com';
 
 // Dónde vive el POPUP (el formulario donde el usuario escribe su PIN).
 // Solo el dominio, sin ruta: se reutiliza tal cual para comparar contra
