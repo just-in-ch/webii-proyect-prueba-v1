@@ -92,7 +92,8 @@ cualquier backend externo puede llamarla directo con JSON.
 |---|---|---|
 | `POST /api/documentos/firmar` | `{ "identificacion", "pin", "xmlFactura" }` | Verifica el PIN, firma el XML con XMLDSig (RSA-2048/SHA-256) usando la llave privada del contribuyente, y registra la transacción. Devuelve `{ success, xmlFirmado, hashDocumento, serialCertificado }`. |
 | `POST /api/documentos/validar` | `{ "xmlFirmado" }` | Extrae la llave pública del XML firmado, la cruza contra los certificados emitidos por el sistema, y valida la firma. Devuelve `{ esValida, signerId, signerName, algorithm, certificateStatus, signatureDate }`. |
-| `GET /api/documentos/certificados/:idContribuyente` | — | Certificados digitales de un contribuyente. |
+| `GET /api/documentos/certificados/:idContribuyente` | — | Certificados digitales de un contribuyente, por id interno. |
+| `GET /api/documentos/certificados/por-identificacion/:identificacion` | — | Igual, pero buscando por cédula/DIMEX — para equipos externos que no conocen IDs internos (ej. Tributación Directa). |
 | `GET /api/documentos/historial/:idContribuyente` | — | Historial de operaciones de firma (tabla `transacciones_firma`). |
 | `PATCH /api/documentos/pin/:idContribuyente` | `{ "currentPin", "newPin" }` | Cambia el PIN de firma. |
 | `PATCH /api/documentos/password/:idContribuyente` | `{ "currentPassword", "newPassword" }` | Cambia la contraseña de acceso. |
