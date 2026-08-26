@@ -7,7 +7,7 @@ const app = express();
 const ROOT_DIR = path.join(__dirname, '..');
 
 // Esta API está pensada para que otros equipos la consuman desde sus
-// propios sitios (el popup de firma en hsmsigncr.netlify.app, u otro
+// propios sitios (el popup de firma en pages/firmar_popup.html, u otro
 // dominio que llame a /api/documentos/validar directo desde el
 // navegador) — no hay forma de conocer de antemano cada dominio, así
 // que se permite cualquier origen. CORS solo protege llamadas hechas
@@ -31,6 +31,7 @@ app.use('/api/roles', require('./modules/roles/router'));
 app.use('/api/certificados', require('./modules/certificate/router'));
 app.use('/api/auth', require('./modules/auth/router'));
 app.use('/api/documentos', require('./modules/documentos/router'));
+app.use('/api/admin', require('./modules/admin/router'));
 
 // Fallback: cualquier otra ruta que no sea /api/* intenta resolverse como página HTML
 app.get('/:page', (req, res, next) => {
@@ -49,8 +50,8 @@ app.use((err, req, res, next) => {
 });
 
 // Solo escucha un puerto cuando se corre directo (node src/app.js / npm
-// start) — en EC2 o local. En Netlify Functions, el archivo se importa
-// como módulo (ver netlify/functions/api.js) y nunca debe abrir un puerto.
+// start) — en Render, EC2 o local. Se exporta como módulo por si algún
+// entorno serverless necesita importar `app` sin abrir un puerto.
 if (require.main === module) {
   const PORT = process.env.PORT || 3000;
   app.listen(PORT, () => {

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Panel de Administrador - HSM Sign CR</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="home-body">
+    <div class="hero-image-fade"></div>
+
+    <header class="floating-header">
+      <nav class="navbar-pill">
+        <div class="brand-logo">HSM Sign CR — Admin</div>
+        <ul class="nav-links">
+          <li id="navAdminNombre"></li>
+        </ul>
+        <button class="btn-auth-pill" onclick="cerrarSesionAdmin()">Cerrar Sesión</button>
+      </nav>
+    </header>
+
+    <main class="main-content-home contact-main">
+      <div class="dashboard-container">
+        <section class="dashboard-content" style="width: 100%">
+          <h1>Panel de Administrador</h1>
+          <p>Aprobar cuentas nuevas y emitir certificados pendientes.</p>
+
+          <!-- CONTRIBUYENTES PENDIENTES -->
+          <div style="margin-top: 30px">
+            <h2>Contribuyentes pendientes de aprobación</h2>
+            <div style="overflow-x: auto">
+              <table class="audit-table">
+                <thead>
+                  <tr>
+                    <th>Nombre / Razón Social</th>
+                    <th>Identificación</th>
+                    <th>Correo</th>
+                    <th>Fecha de registro</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="tablaContribuyentes">
+                  <tr><td colspan="5"><em>Cargando...</em></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- SOLICITUDES DE CERTIFICADO PENDIENTES -->
+          <div style="margin-top: 40px">
+            <h2>Solicitudes de certificado pendientes</h2>
+            <div style="overflow-x: auto">
+              <table class="audit-table">
+                <thead>
+                  <tr>
+                    <th>ID Solicitud</th>
+                    <th>ID Contribuyente</th>
+                    <th>Observaciones</th>
+                    <th>Fecha de solicitud</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="tablaSolicitudes">
+                  <tr><td colspan="5"><em>Cargando...</em></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="minimal-footer editorial-footer">
+      <p>© 2026 HSM Sign CR. Infraestructura PKI en la Nube.</p>
+    </footer>
+
+    <script src="config.js"></script>
+    <script>
+      const token = localStorage.getItem('admin_token');
+      const adminData = JSON.parse(localStorage.getItem('admin_data') || 'null');
+
+      if (!token || !adminData) {
+        window.location.href = 'admin_login.html';
+      } else {
+        document.getElementById('navAdminNombre').textContent = adminData.nombre;
+      }
+
+      function cerrarSesionAdmin() {
+        localStorage.removeItem('admin_token');
+        localStorage.removeItem('admin_data');
+        window.location.href = 'admin_login.html';
+      }
+
+      async function llamarApiAdmin(path, options = {}) {
+        const res = await fetch(window.HSM_API_BASE + path, {
+          ...options,
+          headers: {
+            ...(options.headers || {}),
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        if (res.status === 401) {
+          alert('Tu sesión de administrador expiró. Inicia sesión de nuevo.');
+          cerrarSesionAdmin();
+          throw new Error('No autorizado');
+        }
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Error al llamar la API');
+        return data;
+      }
+
+      async function cargarContribuyentesPendientes() {
+        const tbody = document.getElementById('tablaContribuyentes');
+        try {
+          const pendientes = await llamarApiAdmin('/api/admin/contribuyentes/pendientes');
+          if (pendientes.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5"><em>No hay contribuyentes pendientes.</em></td></tr>';
+            return;
+          }
+          tbody.innerHTML = pendientes.map((c) => `
+            <tr id="fila-contribuyente-${c.id_contribuyente}">
+              <td>${c.nombre_razon_social}</td>
+              <td>${c.identificacion}</td>
+              <td>${c.correo}</td>
+              <td>${new Date(c.fecha_registro).toLocaleString('es-CR')}</td>
+              <td><button class="btn-primary" onclick="activarContribuyente(${c.id_contribuyente})">Activar</button></td>
+            </tr>
+          `).join('');
+        } catch (err) {
+          tbody.innerHTML = `<tr><td colspan="5" style="color:#dc3545">${err.message}</td></tr>`;
+        }
+      }
+
+      async function activarContribuyente(id) {
+        try {
+          await llamarApiAdmin(`/api/admin/contribuyentes/${id}/activar`, { method: 'PATCH' });
+          document.getElementById(`fila-contribuyente-${id}`).remove();
+        } catch (err) {
+          alert('Error al activar: ' + err.message);
+        }
+      }
+
+      async function cargarSolicitudesPendientes() {
+        const tbody = document.getElementById('tablaSolicitudes');
+        try {
+          const pendientes = await llamarApiAdmin('/api/admin/solicitudes/pendientes');
+          if (pendientes.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5"><em>No hay solicitudes pendientes.</em></td></tr>';
+            return;
+          }
+          tbody.innerHTML = pendientes.map((s) => `
+            <tr id="fila-solicitud-${s.id_solicitud}">
+              <td>${s.id_solicitud}</td>
+              <td>${s.id_contribuyente}</td>
+              <td>${s.observaciones || '—'}</td>
+              <td>${new Date(s.fecha_solicitud).toLocaleString('es-CR')}</td>
+              <td><button class="btn-primary" onclick="emitirCertificado(${s.id_solicitud})">Emitir certificado</button></td>
+            </tr>
+          `).join('');
+        } catch (err) {
+          tbody.innerHTML = `<tr><td colspan="5" style="color:#dc3545">${err.message}</td></tr>`;
+        }
+      }
+
+      async function emitirCertificado(idSolicitud) {
+        try {
+          await llamarApiAdmin(`/api/admin/solicitudes/${idSolicitud}/emitir`, { method: 'POST' });
+          document.getElementById(`fila-solicitud-${idSolicitud}`).remove();
+        } catch (err) {
+          alert('Error al emitir: ' + err.message);
+        }
+      }
+
+      if (token) {
+        cargarContribuyentesPendientes();
+        cargarSolicitudesPendientes();
+      }
+    </script>
+  </body>
+</html>

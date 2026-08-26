@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Administrador - HSM Sign CR</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="auth-body">
+    <div class="bg-blur"></div>
+
+    <main class="auth-container" style="max-width: 480px; margin: 0 auto;">
+      <section class="auth-form-section" style="width: 100%;">
+        <div class="brand-logo">HSM Sign CR — Administrador</div>
+
+        <div class="auth-header">
+          <h1 id="tituloForma">Iniciar Sesión</h1>
+          <p id="subtituloForma">Acceso exclusivo para administradores del sistema.</p>
+        </div>
+
+        <!-- FORMULARIO DE LOGIN -->
+        <form id="loginForm" class="auth-form">
+          <div class="form-group">
+            <label for="loginCorreo">Correo</label>
+            <input type="email" id="loginCorreo" required />
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Contraseña</label>
+            <input type="password" id="loginPassword" required />
+          </div>
+          <button type="submit" class="btn-primary">Ingresar</button>
+        </form>
+
+        <!-- FORMULARIO DE CREACIÓN (solo funciona si todavía no existe ningún administrador) -->
+        <form id="crearForm" class="auth-form" style="display: none">
+          <div class="form-group">
+            <label for="crearNombre">Nombre</label>
+            <input type="text" id="crearNombre" required />
+          </div>
+          <div class="form-group">
+            <label for="crearCorreo">Correo</label>
+            <input type="email" id="crearCorreo" required />
+          </div>
+          <div class="form-group">
+            <label for="crearPassword">Contraseña (mín. 8 caracteres)</label>
+            <input type="password" id="crearPassword" minlength="8" required />
+          </div>
+          <button type="submit" class="btn-primary">Crear cuenta de administrador</button>
+        </form>
+
+        <div class="auth-footer">
+          <p>
+            <a href="#" id="toggleModo" class="link-highlight">¿Primera vez? Crea la cuenta de administrador</a>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script>
+      let modoCrear = false;
+
+      document.getElementById('toggleModo').addEventListener('click', (e) => {
+        e.preventDefault();
+        modoCrear = !modoCrear;
+        document.getElementById('loginForm').style.display = modoCrear ? 'none' : 'block';
+        document.getElementById('crearForm').style.display = modoCrear ? 'block' : 'none';
+        document.getElementById('tituloForma').textContent = modoCrear ? 'Crear Administrador' : 'Iniciar Sesión';
+        document.getElementById('subtituloForma').textContent = modoCrear
+          ? 'Solo funciona si todavía no existe ningún administrador en el sistema.'
+          : 'Acceso exclusivo para administradores del sistema.';
+        e.target.textContent = modoCrear ? '← Volver a iniciar sesión' : '¿Primera vez? Crea la cuenta de administrador';
+      });
+
+      document.getElementById('loginForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const correo = document.getElementById('loginCorreo').value.trim();
+        const password = document.getElementById('loginPassword').value;
+
+        try {
+          const res = await fetch(window.HSM_API_BASE + '/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ correo, password }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'No se pudo iniciar sesión');
+
+          localStorage.setItem('admin_token', data.token);
+          localStorage.setItem('admin_data', JSON.stringify(data.administrador));
+          window.location.href = 'admin.html';
+        } catch (err) {
+          alert(err.message || 'Error al iniciar sesión');
+        }
+      });
+
+      document.getElementById('crearForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const nombre = document.getElementById('crearNombre').value.trim();
+        const correo = document.getElementById('crearCorreo').value.trim();
+        const password = document.getElementById('crearPassword').value;
+
+        try {
+          const res = await fetch(window.HSM_API_BASE + '/api/admin/administradores', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nombre, correo, password }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'No se pudo crear la cuenta');
+
+          alert('Cuenta de administrador creada. Ahora inicia sesión.');
+          document.getElementById('toggleModo').click();
+        } catch (err) {
+          alert(err.message || 'Error al crear la cuenta');
+        }
+      });
+    </script>
+  </body>
+</html>
