@@ -155,7 +155,7 @@
               <button
                 type="button"
                 class="btn-primary btn-wizard mt-15"
-                onclick="cambiarVista('vista-paso2')"
+                onclick="avanzarDesdePaso1()"
               >
                 Continuar →
               </button>
@@ -271,14 +271,23 @@
                   />
                 </div>
               </div>
-              <!-- BOTÓN -->
-              <button
-                type="button"
-                class="btn-primary btn-wizard mt-15"
-                onclick="cambiarVista('vista-paso3')"
-              >
-                Continuar →
-              </button>
+              <!-- BOTONES -->
+              <div style="display: flex; gap: 12px; margin-top: 15px">
+                <button
+                  type="button"
+                  class="btn-secondary btn-wizard"
+                  onclick="cambiarVista('vista-paso1')"
+                >
+                  ← Atrás
+                </button>
+                <button
+                  type="button"
+                  class="btn-primary btn-wizard"
+                  onclick="avanzarDesdePaso2()"
+                >
+                  Continuar →
+                </button>
+              </div>
             </form>
           </section>
         </div>
@@ -380,14 +389,23 @@
                   firma y no sustituye tu contraseña de acceso.
                 </p>
               </div>
-              <!-- BOTÓN -->
-              <button
-                type="button"
-                class="btn-primary btn-wizard mt-20"
-                onclick="procesarSolicitudReal()"
-              >
-                Continuar →
-              </button>
+              <!-- BOTONES -->
+              <div style="display: flex; gap: 12px; margin-top: 20px">
+                <button
+                  type="button"
+                  class="btn-secondary btn-wizard"
+                  onclick="cambiarVista('vista-paso2')"
+                >
+                  ← Atrás
+                </button>
+                <button
+                  type="button"
+                  class="btn-primary btn-wizard"
+                  onclick="procesarSolicitudReal()"
+                >
+                  Continuar →
+                </button>
+              </div>
             </form>
           </section>
         </div>
@@ -541,6 +559,38 @@
         } else {
           datos.classList.add("hidden"); // Utilizamos la clase del CSS
         }
+      }
+
+      /*  VALIDACIÓN POR PASO ===================================================== */
+      // Los botones "Continuar →" son type="button" (no envían un <form>),
+      // así que el navegador nunca revisa los `required` de los inputs por
+      // su cuenta — hay que revisarlos a mano antes de avanzar, si no el
+      // wizard te deja pasar con campos vacíos y solo se nota hasta el
+      // final, sin poder volver atrás a corregirlos.
+      function avanzarDesdePaso1() {
+        const email = document.getElementById('wizEmail').value.trim();
+        const password = document.getElementById('wizPassword').value;
+        if (!email || !password) {
+          return alert('Completa el correo y la contraseña de acceso antes de continuar.');
+        }
+        cambiarVista('vista-paso2');
+      }
+
+      function avanzarDesdePaso2() {
+        const esJuridica = document.getElementById('tipoIdentificacion').value === 'juridica';
+        const identificacion = esJuridica
+          ? document.getElementById('wizNumTributario').value.trim()
+          : document.getElementById('wizDocNumero').value.trim();
+        const nombreRazonSocial = esJuridica
+          ? document.getElementById('wizRazonSocial').value.trim()
+          : document.getElementById('wizNombre').value.trim();
+        const telefono = document.getElementById('wizTelefono').value.trim();
+
+        if (!identificacion || !nombreRazonSocial || !telefono) {
+          const campo = esJuridica ? 'la razón social y el número tributario' : 'el número de identificación y el nombre completo';
+          return alert(`Completa ${campo} y el teléfono antes de continuar.`);
+        }
+        cambiarVista('vista-paso3');
       }
 
       /*  SOLICITUD REAL: crea la cuenta y pide el certificado ===================================================== */
