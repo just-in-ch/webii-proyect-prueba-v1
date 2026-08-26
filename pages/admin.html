@@ -25,8 +25,40 @@
           <h1>Panel de Administrador</h1>
           <p>Aprobar cuentas nuevas y emitir certificados pendientes.</p>
 
-          <!-- CONTRIBUYENTES PENDIENTES -->
+          <!-- TODOS LOS CONTRIBUYENTES -->
           <div style="margin-top: 30px">
+            <h2>Todos los contribuyentes registrados</h2>
+            <p>Busca por nombre, identificación o correo para confirmar si alguien ya está en la base de datos.</p>
+            <input
+              type="text"
+              id="buscadorContribuyentes"
+              class="form-input"
+              placeholder="Buscar por nombre, identificación o correo..."
+              style="max-width: 400px; margin-bottom: 15px"
+              oninput="filtrarContribuyentes()"
+            />
+            <div style="overflow-x: auto">
+              <table class="audit-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Tipo</th>
+                    <th>Nombre / Razón Social</th>
+                    <th>Identificación</th>
+                    <th>Correo</th>
+                    <th>Estado</th>
+                    <th>Fecha de registro</th>
+                  </tr>
+                </thead>
+                <tbody id="tablaTodosContribuyentes">
+                  <tr><td colspan="7"><em>Cargando...</em></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- CONTRIBUYENTES PENDIENTES -->
+          <div style="margin-top: 40px">
             <h2>Contribuyentes pendientes de aprobación</h2>
             <div style="overflow-x: auto">
               <table class="audit-table">
@@ -109,6 +141,50 @@
         return data;
       }
 
+      const TIPO_LABEL = { FISICO: 'Física', JURIDICO: 'Jurídica' };
+      const ESTADO_COLOR = { ACTIVO: '#4caf50', PENDIENTE: '#ff9800', SUSPENDIDO: '#dc3545', RECHAZADO: '#dc3545' };
+      let todosLosContribuyentes = [];
+
+      function renderTablaTodosContribuyentes(lista) {
+        const tbody = document.getElementById('tablaTodosContribuyentes');
+        if (lista.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7"><em>Sin resultados.</em></td></tr>';
+          return;
+        }
+        tbody.innerHTML = lista.map((c) => `
+          <tr>
+            <td>${c.id_contribuyente}</td>
+            <td>${TIPO_LABEL[c.tipo_contribuyente] || c.tipo_contribuyente}</td>
+            <td>${c.nombre_razon_social}</td>
+            <td>${c.identificacion}</td>
+            <td>${c.correo}</td>
+            <td><span style="color:${ESTADO_COLOR[c.estado] || '#666'}; font-weight:bold">${c.estado}</span></td>
+            <td>${new Date(c.fecha_registro).toLocaleString('es-CR')}</td>
+          </tr>
+        `).join('');
+      }
+
+      async function cargarTodosLosContribuyentes() {
+        const tbody = document.getElementById('tablaTodosContribuyentes');
+        try {
+          todosLosContribuyentes = await llamarApiAdmin('/api/admin/contribuyentes');
+          renderTablaTodosContribuyentes(todosLosContribuyentes);
+        } catch (err) {
+          tbody.innerHTML = `<tr><td colspan="7" style="color:#dc3545">${err.message}</td></tr>`;
+        }
+      }
+
+      function filtrarContribuyentes() {
+        const termino = document.getElementById('buscadorContribuyentes').value.trim().toLowerCase();
+        if (!termino) return renderTablaTodosContribuyentes(todosLosContribuyentes);
+        const filtrados = todosLosContribuyentes.filter((c) =>
+          c.nombre_razon_social.toLowerCase().includes(termino) ||
+          c.identificacion.toLowerCase().includes(termino) ||
+          c.correo.toLowerCase().includes(termino)
+        );
+        renderTablaTodosContribuyentes(filtrados);
+      }
+
       async function cargarContribuyentesPendientes() {
         const tbody = document.getElementById('tablaContribuyentes');
         try {
@@ -135,6 +211,7 @@
         try {
           await llamarApiAdmin(`/api/admin/contribuyentes/${id}/activar`, { method: 'PATCH' });
           document.getElementById(`fila-contribuyente-${id}`).remove();
+          cargarTodosLosContribuyentes();
         } catch (err) {
           alert('Error al activar: ' + err.message);
         }
@@ -172,6 +249,7 @@
       }
 
       if (token) {
+        cargarTodosLosContribuyentes();
         cargarContribuyentesPendientes();
         cargarSolicitudesPendientes();
       }

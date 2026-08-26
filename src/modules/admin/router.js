@@ -33,6 +33,13 @@ router.post('/administradores', wrap(allowBootstrapOrRequireAdmin), wrap(control
 router.post('/login', wrap(controller.login));
 
 /**
+ * GET /api/admin/contribuyentes  (requiere token de administrador)
+ * Lista TODOS los contribuyentes registrados (cualquier estado), para
+ * poder buscar/consultar si alguien ya existe en la base de datos.
+ */
+router.get('/contribuyentes', wrap(requireAdmin), wrap(controller.todosLosContribuyentes));
+
+/**
  * GET /api/admin/contribuyentes/pendientes  (requiere token de administrador)
  * Lista los contribuyentes en estado PENDIENTE, listos para aprobar.
  */

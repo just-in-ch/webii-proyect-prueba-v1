@@ -74,6 +74,10 @@ const login = async ({ correo, password }) => {
   };
 };
 
+const listarTodosLosContribuyentes = () => {
+  return contribuyentesService.listarContribuyentes();
+};
+
 const listarContribuyentesPendientes = async () => {
   const todos = await contribuyentesService.listarContribuyentes();
   return todos.filter((c) => c.estado === 'PENDIENTE');
@@ -95,6 +99,7 @@ const emitirCertificado = (idSolicitud) => {
 module.exports = {
   crearAdministrador,
   login,
+  listarTodosLosContribuyentes,
   listarContribuyentesPendientes,
   activarContribuyente,
   listarSolicitudesPendientes,

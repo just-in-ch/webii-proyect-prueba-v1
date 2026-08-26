@@ -10,6 +10,10 @@ const login = async (req, res) => {
   res.json({ success: true, ...resultado });
 };
 
+const todosLosContribuyentes = async (req, res) => {
+  res.json(await service.listarTodosLosContribuyentes());
+};
+
 const contribuyentesPendientes = async (req, res) => {
   res.json(await service.listarContribuyentesPendientes());
 };
@@ -29,6 +33,7 @@ const emitirCertificado = async (req, res) => {
 module.exports = {
   crearAdministrador,
   login,
+  todosLosContribuyentes,
   contribuyentesPendientes,
   activarContribuyente,
   solicitudesPendientes,
