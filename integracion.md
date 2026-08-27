@@ -253,6 +253,30 @@ Devuelve un arreglo con los certificados de esa persona (revisa que alguno
 tenga `estado: "VIGENTE"`). Responde `404` si esa identificación no está
 registrada en HSM Sign CR todavía.
 
+Si en cambio solo conoces el **nombre** (no la cédula), busca así:
+
+```
+GET {BASE_URL}/api/documentos/certificados/por-nombre?nombre=Ana
+```
+
+Coincidencia parcial, sin distinguir mayúsculas/minúsculas — puede devolver
+más de un resultado. Cada uno trae `identificacion`, `nombre_razon_social`,
+`estadoContribuyente`, `firmaVigente` (booleano) y `certificado` (el
+certificado `VIGENTE`, o `null` si no tiene ninguno):
+
+```json
+[
+  {
+    "identificacion": "101110111",
+    "nombre_razon_social": "Ana Prueba",
+    "tipo_contribuyente": "FISICO",
+    "estadoContribuyente": "ACTIVO",
+    "firmaVigente": true,
+    "certificado": { "numero_serie": "CERT-...", "estado": "VIGENTE", "...": "..." }
+  }
+]
+```
+
 ## 8. Buenas prácticas al integrar
 
 - **Prefiere el SDK con popup (sección 2)** si el usuario final firma
