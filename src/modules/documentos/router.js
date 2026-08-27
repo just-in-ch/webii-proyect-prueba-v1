@@ -53,6 +53,20 @@ router.post('/validar', wrap(controller.validar));
 router.get('/certificados/por-identificacion/:identificacion', wrap(controller.certificadosPorIdentificacion));
 
 /**
+ * GET /api/documentos/certificados/por-nombre?nombre=...
+ * Busca contribuyentes cuyo nombre/razón social contenga el término dado
+ * (coincidencia parcial) y devuelve, por cada uno, su identificación,
+ * nombre y si tiene un certificado VIGENTE ahora mismo — para equipos
+ * externos que solo conocen el nombre, no la cédula ni ningún id interno.
+ * Va antes de la ruta genérica de abajo para que Express no confunda
+ * "por-nombre" con un :idContribuyente.
+ * Respuesta: 200, arreglo de { identificacion, nombre_razon_social,
+ *   tipo_contribuyente, estadoContribuyente, firmaVigente, certificado }.
+ * Error: 400 si falta el parámetro ?nombre=.
+ */
+router.get('/certificados/por-nombre', wrap(controller.contribuyentesPorNombre));
+
+/**
  * GET /api/documentos/certificados/:idContribuyente
  * Lista los certificados digitales de un contribuyente (delega en
  * /api/certificados internamente). Usada por Mi Cuenta para mostrar el

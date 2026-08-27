@@ -112,6 +112,43 @@ const listarCertificadosPorIdentificacion = async (identificacion) => {
   return certificateService.listarCertificadosDeContribuyente(contribuyente.id_contribuyente);
 };
 
+/**
+ * Busca contribuyentes cuyo nombre/razón social contenga el término dado
+ * (coincidencia parcial, sin distinguir mayúsculas/minúsculas) y devuelve,
+ * por cada uno, su identidad básica y si tiene un certificado VIGENTE en
+ * este momento — pensado para que otros equipos puedan consultar "¿esta
+ * persona/empresa tiene firma vigente?" cuando solo conocen el nombre, no
+ * la cédula ni ningún id interno.
+ */
+const buscarContribuyentesPorNombre = async (nombre) => {
+  if (!nombre || !nombre.trim()) {
+    const error = new Error('nombre es obligatorio');
+    error.status = 400;
+    throw error;
+  }
+
+  const termino = nombre.trim().toLowerCase();
+  const todos = await contribuyentesService.listarContribuyentes();
+  const coincidencias = todos.filter((c) => c.nombre_razon_social.toLowerCase().includes(termino));
+
+  const resultados = [];
+  for (const c of coincidencias) {
+    const certificados = await certificateService.listarCertificadosDeContribuyente(c.id_contribuyente);
+    const certificadoVigente = certificados.find((cert) => cert.estado === 'VIGENTE') || null;
+
+    resultados.push({
+      identificacion: c.identificacion,
+      nombre_razon_social: c.nombre_razon_social,
+      tipo_contribuyente: c.tipo_contribuyente,
+      estadoContribuyente: c.estado,
+      firmaVigente: certificadoVigente !== null,
+      certificado: certificadoVigente,
+    });
+  }
+
+  return resultados;
+};
+
 const obtenerHistorialDeFirmas = (idContribuyente) => {
   return crypto.queries.obtenerTransaccionesFirmaPorContribuyente(idContribuyente);
 };
@@ -209,6 +246,7 @@ module.exports = {
   listarCertificadosDeContribuyente,
   obtenerHistorialDeFirmas,
   listarCertificadosPorIdentificacion,
+  buscarContribuyentesPorNombre,
   cambiarPin,
   cambiarPassword,
   renovarCertificado,

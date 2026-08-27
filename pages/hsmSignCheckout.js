@@ -200,3 +200,29 @@ export async function consultarCertificadoPorIdentificacion(identificacion) {
 
     return datos;
 }
+
+/**
+ * Busca contribuyentes por nombre/razón social (coincidencia parcial) —
+ * útil cuando solo se conoce el nombre de la persona/empresa, no su
+ * cédula. Por cada resultado indica si tiene un certificado vigente en
+ * este momento, su nombre y su identificación.
+ *
+ * @param {string} nombre - Nombre o razón social a buscar (parcial, no
+ *   distingue mayúsculas/minúsculas).
+ * @returns {Promise<object[]>} Arreglo de { identificacion,
+ *   nombre_razon_social, tipo_contribuyente, estadoContribuyente,
+ *   firmaVigente, certificado }.
+ */
+export async function consultarContribuyentesPorNombre(nombre) {
+    const respuesta = await fetch(
+        `${HSM_API_URL}/api/documentos/certificados/por-nombre?nombre=${encodeURIComponent(nombre)}`,
+    );
+
+    const datos = await respuesta.json();
+
+    if (!respuesta.ok) {
+        throw new Error(datos.error || 'No se pudo realizar la búsqueda.');
+    }
+
+    return datos;
+}

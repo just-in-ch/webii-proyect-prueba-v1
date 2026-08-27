@@ -25,6 +25,11 @@ const certificadosPorIdentificacion = async (req, res) => {
   res.json(certificados);
 };
 
+const contribuyentesPorNombre = async (req, res) => {
+  const resultados = await service.buscarContribuyentesPorNombre(req.query.nombre);
+  res.json(resultados);
+};
+
 const cambiarPin = async (req, res) => {
   const resultado = await service.cambiarPin({
     idContribuyente: req.params.idContribuyente,
@@ -69,6 +74,7 @@ module.exports = {
   certificadosDeContribuyente,
   historialDeFirmas,
   certificadosPorIdentificacion,
+  contribuyentesPorNombre,
   cambiarPin,
   cambiarPassword,
   renovarCertificado,
